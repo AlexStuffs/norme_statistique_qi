@@ -1,0 +1,493 @@
+<title>La norme statistique — QI et seuil de pathologie</title>
+<style>
+  :root{
+    --bg:#FAFAFF;
+    --panel:#FFFFFF;
+    --ink:#000033;
+    --ink-soft:rgba(0,0,51,0.62);
+    --ink-faint:rgba(0,0,51,0.38);
+    --orange:#FF6532;
+    --orange-soft:rgba(255,101,50,0.14);
+    --indigo:#2A2F87;
+    --indigo-soft:rgba(42,47,135,0.14);
+    --lavender:#CCCCFF;
+    --lavender-line:#7C7FC9;
+    --lavender-soft:rgba(124,127,201,0.16);
+    --line:rgba(0,0,51,0.12);
+    --green:#2E8B4F;
+    --green-soft:rgba(46,139,79,0.14);
+    --gold:#B8860B;
+    --gold-soft:rgba(184,134,11,0.14);
+  }
+  :root[data-theme="dark"]{
+    --bg:#0B0B1A;
+    --panel:#14142A;
+    --ink:#F2F2FA;
+    --ink-soft:rgba(242,242,250,0.68);
+    --ink-faint:rgba(242,242,250,0.42);
+    --orange:#FF8158;
+    --orange-soft:rgba(255,129,88,0.16);
+    --indigo:#9FA3EE;
+    --indigo-soft:rgba(159,163,238,0.16);
+    --lavender:#43438A;
+    --lavender-line:#9B9EEC;
+    --lavender-soft:rgba(155,158,236,0.16);
+    --line:rgba(242,242,250,0.14);
+    --green:#4FBE79;
+    --green-soft:rgba(79,190,121,0.16);
+    --gold:#E0B84A;
+    --gold-soft:rgba(224,184,74,0.16);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0B0B1A;
+      --panel:#14142A;
+      --ink:#F2F2FA;
+      --ink-soft:rgba(242,242,250,0.68);
+      --ink-faint:rgba(242,242,250,0.42);
+      --orange:#FF8158;
+      --orange-soft:rgba(255,129,88,0.16);
+      --indigo:#9FA3EE;
+      --indigo-soft:rgba(159,163,238,0.16);
+      --lavender:#43438A;
+      --lavender-line:#9B9EEC;
+      --lavender-soft:rgba(155,158,236,0.16);
+      --line:rgba(242,242,250,0.14);
+      --green:#4FBE79;
+      --green-soft:rgba(79,190,121,0.16);
+      --gold:#E0B84A;
+      --gold-soft:rgba(224,184,74,0.16);
+    }
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:Arial, Helvetica, "Liberation Sans", sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+  }
+  .wrap{
+    max-width:980px;
+    margin:0 auto;
+    padding:2.5rem 1.5rem 3.5rem;
+  }
+  header{ margin-bottom:1.75rem; }
+  .eyebrow{
+    display:inline-block;
+    font-size:0.72rem;
+    font-weight:700;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--orange);
+    margin-bottom:0.6rem;
+  }
+  h1{
+    font-size:clamp(1.5rem, 1.1rem + 1.6vw, 2.1rem);
+    font-weight:700;
+    color:var(--indigo);
+    margin:0 0 0.55rem;
+    text-wrap:balance;
+    line-height:1.15;
+  }
+  .lede{
+    font-size:1rem;
+    color:var(--ink-soft);
+    max-width:64ch;
+    line-height:1.5;
+    margin:0;
+  }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+  }
+  .layout{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 300px;
+    gap:1.25rem;
+    align-items:start;
+  }
+  @media (max-width:760px){
+    .layout{ grid-template-columns:1fr; }
+    .band-legend{ grid-template-columns:repeat(2,1fr); }
+  }
+  .chart-card{ padding:1.5rem 1.5rem 1rem; }
+  .chart-head{
+    display:flex; justify-content:space-between; align-items:baseline;
+    gap:1rem; margin-bottom:0.9rem;
+  }
+  .chart-head h2{ font-size:1rem; font-weight:700; margin:0; color:var(--ink); }
+  .chart-head .scale-name{ font-size:0.82rem; color:var(--ink-faint); font-variant-numeric:tabular-nums; }
+  canvas{ display:block; width:100%; height:340px; }
+  .axis-caption{
+    display:flex; justify-content:space-between; font-size:0.72rem;
+    color:var(--ink-faint); margin-top:0.35rem; font-variant-numeric:tabular-nums;
+  }
+  .band-legend{ display:grid; grid-template-columns:repeat(5,1fr); gap:0.5rem; margin-top:1rem; }
+  .band-chip{ border-radius:8px; padding:0.5rem 0.55rem; border:1px solid var(--line); transition:box-shadow 0.15s, border-color 0.15s; }
+  .band-chip .name{ font-size:0.68rem; font-weight:700; display:flex; align-items:center; gap:0.35rem; line-height:1.25; }
+  .band-chip .name .sw{ width:9px; height:9px; border-radius:50%; flex:none; margin-top:0.15em; }
+  .band-chip .range{ font-size:0.64rem; color:var(--ink-faint); font-variant-numeric:tabular-nums; margin-top:0.15rem; }
+  .band-chip .pct{ font-size:0.9rem; font-weight:700; font-variant-numeric:tabular-nums; margin-top:0.3rem; color:var(--ink); }
+  .band-chip.active{ border-color:currentColor; box-shadow:0 0 0 1px currentColor inset; }
+  .side{ display:flex; flex-direction:column; gap:1rem; }
+  .control-card{ padding:1.25rem 1.25rem 1.4rem; }
+  .control-card h2{
+    font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;
+    color:var(--ink-faint); margin:0 0 0.9rem;
+  }
+  .score-readout{ display:flex; align-items:baseline; gap:0.4rem; margin-bottom:0.85rem; }
+  .score-readout .num{ font-size:2.3rem; font-weight:700; color:var(--orange); font-variant-numeric:tabular-nums; line-height:1; }
+  .score-readout .label{ font-size:0.85rem; color:var(--ink-faint); }
+  input[type="range"]{
+    width:100%; appearance:none; -webkit-appearance:none; height:6px; border-radius:4px;
+    background:linear-gradient(90deg, var(--orange) 0%, var(--orange) var(--fill,50%), var(--line) var(--fill,50%), var(--line) 100%);
+    outline:none; margin:0.4rem 0 0.2rem;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    appearance:none; -webkit-appearance:none; width:20px; height:20px; border-radius:50%;
+    background:var(--panel); border:3px solid var(--orange); cursor:pointer;
+    box-shadow:0 1px 3px rgba(0,0,0,0.25);
+  }
+  input[type="range"]::-moz-range-thumb{
+    width:14px; height:14px; border-radius:50%; background:var(--panel); border:3px solid var(--orange); cursor:pointer;
+  }
+  input[type="range"]:focus-visible::-webkit-slider-thumb{ outline:2px solid var(--indigo); outline-offset:2px; }
+  .presets{ display:flex; flex-wrap:wrap; gap:0.4rem; margin-top:1rem; }
+  .preset-btn{
+    font:inherit; font-size:0.76rem; padding:0.4rem 0.65rem; border-radius:999px;
+    border:1px solid var(--line); background:transparent; color:var(--ink-soft); cursor:pointer;
+    transition:background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .preset-btn:hover{ border-color:var(--orange); color:var(--ink); }
+  .preset-btn:focus-visible{ outline:2px solid var(--indigo); outline-offset:1px; }
+  .stats-card{ padding:1.25rem 1.25rem 1.4rem; }
+  .stats-card h2{
+    font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;
+    color:var(--ink-faint); margin:0 0 0.9rem;
+  }
+  .stat-row{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding:0.45rem 0; border-top:1px solid var(--line); font-variant-numeric:tabular-nums;
+  }
+  .stat-row:first-of-type{ border-top:none; }
+  .stat-row .label{ font-size:0.85rem; color:var(--ink-soft); }
+  .stat-row .value{ font-size:0.95rem; font-weight:700; color:var(--ink); }
+  .verdict{
+    margin-top:0.9rem; padding:0.75rem 0.85rem; border-radius:10px; font-size:0.85rem; line-height:1.45;
+    display:flex; gap:0.55rem; align-items:flex-start;
+  }
+  .verdict .dot{ width:9px; height:9px; border-radius:50%; margin-top:0.4rem; flex:none; }
+  .verdict.common{ background:var(--green-soft); }
+  .verdict.common .dot{ background:var(--green); }
+  .verdict.notable{ background:var(--lavender-soft); }
+  .verdict.notable .dot{ background:var(--lavender-line); }
+  .verdict.gifted{ background:var(--indigo-soft); }
+  .verdict.gifted .dot{ background:var(--indigo); }
+  .verdict.watch{ background:var(--gold-soft); }
+  .verdict.watch .dot{ background:var(--gold); }
+  .caveat{
+    margin-top:1.5rem; padding:1rem 1.15rem; border-radius:12px;
+    background:var(--lavender); color:var(--indigo); font-size:0.86rem; line-height:1.55;
+  }
+  :root[data-theme="dark"] .caveat{ color:var(--ink); }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .caveat{ color:var(--ink); } }
+  .caveat strong{ color:inherit; }
+  @media (prefers-reduced-motion: reduce){ * { transition:none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Limites de la norme statistique</span>
+    <h1>Un score rare est-il forcément pathologique ?</h1>
+    <p class="lede">Déplacez le curseur pour situer un <strong>QI</strong> sur la distribution de la population générale (moyenne 100, écart-type 15). Contrairement aux scores de dépression, un écart important à la moyenne ne signifie pas la même chose selon la direction dans laquelle il se produit.</p>
+  </header>
+
+  <div class="layout">
+    <div class="panel chart-card">
+      <div class="chart-head">
+        <h2>Distribution du QI — population générale</h2>
+        <span class="scale-name">Échelle de Wechsler · M=100, ÉT=15</span>
+      </div>
+      <canvas id="curve" width="1200" height="600" role="img" aria-label="Courbe gaussienne de la distribution du QI, avec le score sélectionné indiqué par un marqueur."></canvas>
+      <div class="axis-caption">
+        <span>55 — très inférieur à la moyenne</span>
+        <span>145 — très supérieur à la moyenne</span>
+      </div>
+      <div class="band-legend" id="bandLegend"></div>
+    </div>
+
+    <div class="side">
+      <div class="panel control-card">
+        <h2>QI évalué</h2>
+        <div class="score-readout">
+          <span class="num" id="scoreNum">100</span>
+          <span class="label">QI total</span>
+        </div>
+        <input type="range" id="scoreSlider" min="55" max="145" step="1" value="100" aria-label="Score de QI" />
+        <div class="presets">
+          <button class="preset-btn" data-score="60">Déficience (60)</button>
+          <button class="preset-btn" data-score="78">Bas (78)</button>
+          <button class="preset-btn" data-score="100">Moyen (100)</button>
+          <button class="preset-btn" data-score="122">Élevé (122)</button>
+          <button class="preset-btn" data-score="138">Haut potentiel (138)</button>
+        </div>
+      </div>
+
+      <div class="panel stats-card">
+        <h2>Lecture statistique</h2>
+        <div class="stat-row">
+          <span class="label">Écart-type (z)</span>
+          <span class="value" id="statZ">0.00 σ</span>
+        </div>
+        <div class="stat-row">
+          <span class="label">Rang percentile</span>
+          <span class="value" id="statPct">50ᵉ percentile</span>
+        </div>
+        <div class="stat-row">
+          <span class="label">Part de la population aussi extrême</span>
+          <span class="value" id="statTail">50 %</span>
+        </div>
+        <div class="verdict common" id="verdict">
+          <span class="dot"></span>
+          <span id="verdictText">Dans la zone la plus fréquente de la distribution.</span>
+        </div>
+      </div>
+
+      <div class="caveat">
+        <strong>Ce que ce curseur démontre</strong> — un QI de 138 est statistiquement bien plus rare qu'un QI de 60 ne l'est dans l'autre sens, et pourtant c'est le score <strong>bas</strong>, pas le score élevé, qui peut orienter vers un diagnostic (trouble du développement intellectuel) — et seulement s'il s'accompagne d'une altération réelle du fonctionnement adaptatif. La rareté statistique, à elle seule, ne dit jamais si un score est pathologique : elle dépend de <strong>ce que le score mesure</strong>, pas seulement de sa position sur la courbe.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var MEAN = 100, SD = 15, MIN = 55, MAX = 145;
+
+  // Catégories descriptives usuelles (échelles de Wechsler)
+  var THRESH = [
+    { name:'Déficience (seuil)', lo:MIN, hi:69,  token:'gold'    },
+    { name:'Bas',                lo:70,  hi:84,  token:'lavender'},
+    { name:'Moyen',              lo:85,  hi:115, token:'green'   },
+    { name:'Élevé',              lo:116, hi:129, token:'lavender'},
+    { name:'Haut potentiel',     lo:130, hi:MAX, token:'indigo'  }
+  ];
+
+  var canvas = document.getElementById('curve');
+  var ctx = canvas.getContext('2d');
+  var slider = document.getElementById('scoreSlider');
+  var scoreNum = document.getElementById('scoreNum');
+  var statZ = document.getElementById('statZ');
+  var statPct = document.getElementById('statPct');
+  var statTail = document.getElementById('statTail');
+  var verdict = document.getElementById('verdict');
+  var verdictText = document.getElementById('verdictText');
+  var bandLegend = document.getElementById('bandLegend');
+
+  function erf(x){
+    var sign = x < 0 ? -1 : 1; x = Math.abs(x);
+    var a1=0.254829592, a2=-0.284496736, a3=1.421413741, a4=-1.453152027, a5=1.061405429, p=0.3275911;
+    var t = 1/(1+p*x);
+    var y = 1 - (((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);
+    return sign*y;
+  }
+  function cdf(x, mean, sd){ return 0.5 * (1 + erf((x-mean)/(sd*Math.SQRT2))); }
+  function pdf(x, mean, sd){ return (1/(sd*Math.sqrt(2*Math.PI))) * Math.exp(-0.5*Math.pow((x-mean)/sd,2)); }
+
+  var DOMAIN_MASS = cdf(MAX+1, MEAN, SD) - cdf(MIN, MEAN, SD);
+  function bandPct(band){
+    var lo = band.lo, hi = band.hi + 1;
+    return (cdf(hi, MEAN, SD) - cdf(lo, MEAN, SD)) / DOMAIN_MASS * 100;
+  }
+
+  function themeColors(){
+    var cs = getComputedStyle(document.documentElement);
+    return {
+      ink: cs.getPropertyValue('--ink').trim(),
+      inkFaint: cs.getPropertyValue('--ink-faint').trim(),
+      line: cs.getPropertyValue('--line').trim(),
+      orange: cs.getPropertyValue('--orange').trim(),
+      orangeSoft: cs.getPropertyValue('--orange-soft').trim(),
+      indigo: cs.getPropertyValue('--indigo').trim(),
+      panel: cs.getPropertyValue('--panel').trim(),
+      green: cs.getPropertyValue('--green').trim(),
+      gold: cs.getPropertyValue('--gold').trim(),
+      lavender: cs.getPropertyValue('--lavender-line').trim()
+    };
+  }
+
+  function buildLegend(){
+    bandLegend.innerHTML = '';
+    THRESH.forEach(function(band){
+      var chip = document.createElement('div');
+      chip.className = 'band-chip';
+      chip.dataset.name = band.name;
+      chip.style.color = 'var(--' + (band.token === 'lavender' ? 'lavender-line' : band.token) + ')';
+      var pct = bandPct(band);
+      var rangeLabel = band.lo === MIN ? '≤ ' + band.hi : (band.hi === MAX ? '≥ ' + band.lo : band.lo + '–' + band.hi);
+      chip.innerHTML =
+        '<div class="name"><span class="sw" style="background:' + chip.style.color + '"></span>' + band.name + '</div>' +
+        '<div class="range">' + rangeLabel + '</div>' +
+        '<div class="pct">≈ ' + (pct < 1 ? pct.toFixed(1) : Math.round(pct)) + ' %</div>';
+      bandLegend.appendChild(chip);
+    });
+  }
+
+  function bandOf(score){
+    for(var i=0;i<THRESH.length;i++){ if(score >= THRESH[i].lo && score <= THRESH[i].hi) return THRESH[i]; }
+    return THRESH[THRESH.length-1];
+  }
+
+  function draw(score){
+    var dpr = window.devicePixelRatio || 1;
+    var cssW = canvas.clientWidth, cssH = canvas.clientHeight;
+    if(canvas.width !== cssW*dpr || canvas.height !== cssH*dpr){
+      canvas.width = cssW*dpr; canvas.height = cssH*dpr;
+    }
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    var W = cssW, H = cssH;
+    ctx.clearRect(0,0,W,H);
+
+    var c = themeColors();
+    var padL = 18, padR = 18, padT = 18, padB = 34;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var xMin = Math.max(MIN - 2, MEAN - 4*SD);
+    var xMax = Math.min(MAX + 2, MEAN + 4*SD);
+    function xToPx(x){ return padL + (x - xMin)/(xMax-xMin) * plotW; }
+    var peak = pdf(MEAN, MEAN, SD);
+    function yToPx(y){ return padT + (1 - y/peak*0.86) * plotH; }
+
+    ctx.strokeStyle = c.line; ctx.lineWidth = 1;
+    ctx.font = '12px Arial, sans-serif'; ctx.fillStyle = c.inkFaint; ctx.textAlign = 'center';
+    for(var k=-3;k<=3;k++){
+      var gx = MEAN + k*SD;
+      if(gx < xMin || gx > xMax) continue;
+      var px = xToPx(gx);
+      ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, H-padB); ctx.stroke();
+      if(k!==0){ ctx.fillText((k>0?'+':'')+k+'σ', px, H-padB+16); }
+    }
+
+    ctx.setLineDash([3,3]); ctx.strokeStyle = c.inkFaint; ctx.lineWidth = 1;
+    [70,85,116,130].forEach(function(t){
+      if(t < xMin || t > xMax) return;
+      var px = xToPx(t);
+      ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, H-padB); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    ctx.beginPath();
+    var steps = 240;
+    ctx.moveTo(xToPx(xMin), yToPx(0));
+    for(var i=0;i<=steps;i++){
+      var x = xMin + (xMax-xMin)*i/steps;
+      var y = pdf(x, MEAN, SD);
+      ctx.lineTo(xToPx(x), yToPx(y));
+    }
+    ctx.lineTo(xToPx(xMax), yToPx(0));
+    ctx.closePath(); ctx.fillStyle = c.line; ctx.fill();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(xToPx(xMin), yToPx(0));
+    for(i=0;i<=steps;i++){
+      x = xMin + Math.min(score, xMax) - xMin > 0 ? xMin + (Math.min(score,xMax)-xMin)*i/steps : xMin;
+      y = pdf(x, MEAN, SD);
+      ctx.lineTo(xToPx(x), yToPx(y));
+    }
+    ctx.lineTo(xToPx(Math.min(score,xMax)), yToPx(0));
+    ctx.closePath(); ctx.fillStyle = c.orangeSoft; ctx.fill();
+    ctx.restore();
+
+    ctx.beginPath();
+    for(i=0;i<=steps;i++){
+      x = xMin + (xMax-xMin)*i/steps;
+      y = pdf(x, MEAN, SD);
+      var px2 = xToPx(x), py2 = yToPx(y);
+      if(i===0) ctx.moveTo(px2,py2); else ctx.lineTo(px2,py2);
+    }
+    ctx.strokeStyle = c.indigo; ctx.lineWidth = 2.5; ctx.stroke();
+
+    ctx.beginPath(); ctx.moveTo(padL, H-padB); ctx.lineTo(W-padR, H-padB);
+    ctx.strokeStyle = c.inkFaint; ctx.lineWidth = 1; ctx.stroke();
+
+    var stripY = H - padB + 6, stripH = 9;
+    THRESH.forEach(function(band){
+      var x0 = xToPx(Math.max(xMin, band.lo));
+      var x1 = xToPx(Math.min(xMax, band.hi+1));
+      if(x1 <= x0) return;
+      ctx.fillStyle = band.token === 'lavender' ? c.lavender : c[band.token];
+      ctx.globalAlpha = 0.85;
+      ctx.fillRect(x0, stripY, x1-x0, stripH); ctx.globalAlpha = 1;
+    });
+
+    var sx = xToPx(Math.max(xMin,Math.min(xMax,score)));
+    var sy = yToPx(pdf(score, MEAN, SD));
+    ctx.beginPath(); ctx.moveTo(sx, H-padB); ctx.lineTo(sx, sy);
+    ctx.strokeStyle = c.orange; ctx.lineWidth = 2; ctx.setLineDash([4,3]); ctx.stroke(); ctx.setLineDash([]);
+
+    ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI*2);
+    ctx.fillStyle = c.orange; ctx.fill();
+    ctx.strokeStyle = c.panel; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.fillStyle = c.ink; ctx.font = '600 12px Arial, sans-serif';
+    ctx.fillText('moyenne', xToPx(MEAN), padT + 12);
+  }
+
+  function update(){
+    var score = parseInt(slider.value, 10);
+    var z = (score - MEAN) / SD;
+    var pct = cdf(score, MEAN, SD) * 100;
+    var fill = (score-MIN)/(MAX-MIN)*100;
+    slider.style.setProperty('--fill', fill + '%');
+
+    scoreNum.textContent = score;
+    statZ.textContent = (z>=0?'+':'') + z.toFixed(2) + ' σ';
+    var pctLabel = Math.round(pct);
+    var suffix = (pctLabel % 10 === 1 && pctLabel !== 11) ? 'er' : 'ᵉ';
+    statPct.textContent = pctLabel + suffix + ' percentile';
+
+    var tailPct = z >= 0 ? (100 - pct) : pct;
+    statTail.textContent = (tailPct < 1 ? tailPct.toFixed(1) : Math.round(tailPct)) + ' % de la population';
+
+    var band = bandOf(score);
+    Array.prototype.forEach.call(bandLegend.children, function(chip){
+      chip.classList.toggle('active', chip.dataset.name === band.name);
+    });
+
+    var mode, text;
+    if(score < 70){
+      mode='watch';
+      text='Statistiquement rare. Rejoint le seuil parfois utilisé pour évoquer un trouble du développement intellectuel — MAIS seulement associé à une altération réelle du fonctionnement adaptatif (autonomie, communication, vie quotidienne). Le score seul ne suffit jamais.';
+    } else if(score >= 130){
+      mode='gifted';
+      text='Statistiquement rare (haut potentiel) — mais ce n\'est PAS un trouble. La rareté à elle seule ne définit pas la pathologie.';
+    } else if(Math.abs(z) < 1){
+      mode='common';
+      text='Dans la zone la plus fréquente de la distribution.';
+    } else {
+      mode='notable';
+      text='S\'écarte de la moyenne, mais reste une variation normale de l\'intelligence — pas un indicateur clinique en soi.';
+    }
+    verdict.className = 'verdict ' + mode;
+    verdictText.textContent = text;
+
+    draw(score);
+  }
+
+  slider.addEventListener('input', update);
+  document.querySelectorAll('.preset-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){ slider.value = btn.getAttribute('data-score'); update(); });
+  });
+  window.addEventListener('resize', function(){ draw(parseInt(slider.value,10)); });
+
+  var mq = window.matchMedia('(prefers-color-scheme: dark)');
+  mq.addEventListener('change', function(){ draw(parseInt(slider.value,10)); });
+  var mo = new MutationObserver(function(){ draw(parseInt(slider.value,10)); });
+  mo.observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+
+  buildLegend();
+  update();
+})();
+</script>
